@@ -31,14 +31,13 @@ The resulting executable is `target/release/eightchess`. It supports the
 setoption name EvalFile value /path/to/network.nnue
 ```
 
-## CpuPlay: play online, powered by donors
+## OpenBench: 8Chess engine testing
 
-CpuPlay is the open-source web platform for 8Chess: play the engine in
-your browser while volunteer donor CPUs (signed-in, account-gated)
-compute the moves. Includes live donation stats, worker/device
-authorization, and volunteer-powered game review.
+The 8Chess OpenBench server is the central place to follow and participate in
+engine testing, including comparisons between engine builds and distributed
+match testing.
 
-- Repo: https://github.com/EightChess-Team/cpuplay
+- Server: https://8chess.dpdns.org/
 
 ## Training and data
 
