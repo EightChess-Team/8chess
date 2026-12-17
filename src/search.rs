@@ -99,7 +99,7 @@ pub fn start(td: &mut ThreadData, report: Report, thread_count: usize) {
             rm.previous_score = rm.score;
         }
 
-        let mut delta = 23 - eval_stability.min(pv_stability).min(7);
+        let mut delta = crate::parameters::ASPIRATION_DELTA() - eval_stability.min(pv_stability).min(7);
         let mut reduction = 0;
 
         for index in 0..td.multi_pv {
@@ -614,7 +614,7 @@ fn search<NODE: NodeType>(
         && !excluded
         && estimated_score
             >= beta
-                + (1140 * depth * depth / 128 - 120 * improvement / 1024
+                + (crate::parameters::RFP_SCALE() * depth * depth / 128 - 120 * improvement / 1024
                     + 22 * depth
                     + 669 * correction_value.abs() / 1024
                     - 54 * (td.board.all_threats() & td.board.colors(stm)).is_empty() as i32
@@ -648,8 +648,11 @@ fn search<NODE: NodeType>(
     {
         debug_assert_ne!(td.stack[ply - 1].mv, Move::NULL);
 
-        let r =
-            (4407 + 917 * improving as i32 + 265 * depth + 477 * (estimated_score - beta).clamp(0, 1187) / 128) / 1024;
+        let r = (crate::parameters::NMP_BASE()
+            + 917 * improving as i32
+            + 265 * depth
+            + 477 * (estimated_score - beta).clamp(0, 1187) / 128)
+            / 1024;
 
         td.stack[ply].conthist = td.stack.sentinel().conthist;
         td.stack[ply].contcorrhist = td.stack.sentinel().contcorrhist;
@@ -859,7 +862,12 @@ fn search<NODE: NodeType>(
                 && !is_direct_check
                 && is_quiet
                 && !is_win(beta)
-                && move_count >= (2818 + 78 * improvement / 16 + 1351 * depth * depth + 74 * history / 1024) / 1024
+                && move_count
+                    >= (crate::parameters::LMP_BASE()
+                        + 78 * improvement / 16
+                        + 1351 * depth * depth
+                        + 74 * history / 1024)
+                        / 1024
             {
                 skip_quiets = true;
                 continue;
@@ -867,7 +875,7 @@ fn search<NODE: NodeType>(
 
             // Futility Pruning (FP)
             let futility_value = eval
-                + 79 * depth
+                + crate::parameters::FUTILITY_MARGIN() * depth
                 + 55 * history / 1024
                 + 77 * (eval >= beta) as i32
                 + 555 * correction_value.abs() / 1024
@@ -922,7 +930,7 @@ fn search<NODE: NodeType>(
 
         // Late Move Reductions (LMR)
         if depth >= 2 && move_count >= 2 {
-            let mut reduction = 269 * depth.ilog2() as i32;
+            let mut reduction = crate::parameters::LMR_BASE() * depth.ilog2() as i32;
 
             reduction -= (425 * improvement / 128).clamp(-241, 1155);
             reduction -= 3417 * correction_value.abs() / 1024;
@@ -934,11 +942,11 @@ fn search<NODE: NodeType>(
             reduction += 1024 * is_win(beta) as i32;
 
             if is_quiet {
-                reduction += 2432;
+                reduction += crate::parameters::LMR_QUIET();
                 reduction -= 179 * history / 1024;
                 reduction += 418 * ((alpha - estimated_score).clamp(-65, 91)) / 128;
             } else {
-                reduction += 1687;
+                reduction += crate::parameters::LMR_NOISY();
                 reduction -= 130 * history / 1024;
             }
 
@@ -1156,7 +1164,8 @@ fn search<NODE: NodeType>(
         let noisy_bonus = (96 * depth).min(885) - 43 - 87 * cut_node as i32;
         let noisy_malus = (175 * depth).min(1252) - 58 - 16 * noisy_moves.len() as i32;
 
-        let quiet_bonus = (184 * depth).min(1742) - 72 - 42 * cut_node as i32;
+        let quiet_bonus =
+            (crate::parameters::QUIET_HISTORY_BONUS() * depth).min(1742) - 72 - 42 * cut_node as i32;
         let quiet_malus = (171 * depth).min(1099) - 46 - 31 * quiet_moves.len() as i32;
 
         let cont_bonus = (97 * depth).min(1098) - 74 - 48 * cut_node as i32;
@@ -1400,7 +1409,13 @@ fn qsearch<NODE: NodeType>(td: &mut ThreadData, mut alpha: i32, beta: i32, ply: 
 
             // Static Exchange Evaluation Pruning (SEE Pruning)
             if is_valid(eval)
-                && !td.board.see(mv, (alpha - eval) / 8 - correction_value.abs().min(68) - 74 - history / 48)
+                && !td.board.see(
+                    mv,
+                    (alpha - eval) / 8
+                        - correction_value.abs().min(68)
+                        - crate::parameters::QSEARCH_SEE_MARGIN()
+                        - history / 48,
+                )
             {
                 continue;
             }
