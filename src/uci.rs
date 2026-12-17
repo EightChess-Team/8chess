@@ -187,7 +187,6 @@ fn uci() {
     #[cfg(feature = "syzygy")]
     println!("option name SyzygyPath type string default");
 
-    #[cfg(feature = "spsa")]
     crate::parameters::print_options();
 
     println!("uciok");
@@ -513,12 +512,13 @@ fn set_option(
                 Err(error) => eprintln!("Failed to load eval file: {error}"),
             }
         }
-        #[cfg(feature = "spsa")]
         _ => {
-            crate::parameters::set_parameter(&name, &value);
-            println!("info string set {name} to {value}");
+            if crate::parameters::set_parameter(&name, &value) {
+                println!("info string set {name} to {value}");
+            } else {
+                eprintln!("Unknown option: '{name}'");
+            }
         }
-        _ => eprintln!("Unknown option: '{name}'"),
     }
 }
 
